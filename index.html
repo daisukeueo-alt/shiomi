@@ -62,20 +62,30 @@ h2{margin:0;padding:18px 16px;text-align:center;font-size:20px;font-weight:600}
 .row button,.row select{background:#1d3558;color:#fff;border:0;border-radius:6px;padding:8px 10px;font-size:14px}
 .sec{padding:14px 16px;color:#8fb6e8;font-size:13px}
 .mini{font-size:12px;color:#9aa;line-height:1.6;padding:12px 16px}
-#mapwrap{position:relative;height:calc(100dvh - 64px - env(safe-area-inset-bottom) - 96px - env(safe-area-inset-top))}
-#map{position:absolute;inset:0;background:#0b1f3a}
-#sheet{position:absolute;left:0;right:0;bottom:0;z-index:1200;background:#10243f;border-top:1px solid #2a4a78;padding:12px 14px;display:none}
+#mapwrap{position:relative;height:calc(100dvh - 64px - env(safe-area-inset-bottom));overflow:hidden}
+#map{position:absolute;inset:0;background:#7fd1ea}
+.pin{background:none;border:0}
+#mtog{position:absolute;z-index:1100;top:calc(10px + env(safe-area-inset-top));right:10px;display:flex;border:1.5px solid #4a90e2;border-radius:3px;overflow:hidden;background:#fff}
+#mtog button{border:0;background:#fff;color:#4a90e2;padding:10px 16px;font-size:15px}
+#mtog button.on{background:#4a90e2;color:#fff}
+#mdbar{position:absolute;z-index:1100;top:calc(10px + env(safe-area-inset-top));left:10px;display:flex;align-items:center;background:#fff;color:#10243f;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.3);overflow:hidden}
+#mdbar button{border:0;background:none;color:#4a90e2;padding:10px 10px;font-size:15px}
+#mdbar span{font-weight:700;font-size:14px;padding:0 2px;position:relative}
+#mdbar input{position:absolute;left:34px;width:calc(100% - 68px);height:100%;opacity:0}
+#mctl{position:absolute;z-index:1100;right:12px;top:calc(70px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:12px}
+#mctl button{width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:#2a7fe0;font-size:24px;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+#mhint{position:absolute;z-index:1100;left:10px;top:calc(62px + env(safe-area-inset-top));max-width:calc(100% - 80px);font-size:11px;color:#10243f;background:rgba(255,255,255,.85);padding:3px 8px;border-radius:4px}
+#sheet{position:absolute;left:10px;right:10px;bottom:10px;z-index:1200;background:#fff;color:#10243f;border-radius:10px;padding:12px 14px;box-shadow:0 2px 10px rgba(0,0,0,.4);display:none}
 #sheet.on{display:block}
-#sheet .nm{font-size:18px;font-weight:700}
-#sheet .sub{font-size:12px;color:#8fb6e8;margin:2px 0 8px}
-#sheet .tl2{display:flex;gap:16px;font-size:14px}
-#sheet .tl2>div{flex:1}
-#sheet h4{margin:0 0 2px;font-size:12px;color:#8fb6e8}
-#sheet p{margin:0;line-height:1.5}
-#sheet .acts{display:flex;gap:8px;margin-top:10px}
-#sheet .acts button{flex:1;background:#2a8bff;color:#fff;border:0;border-radius:8px;padding:10px;font-size:15px;font-weight:700}
-#sheet .acts button.s{background:#1d3558}
-#sheet .x{position:absolute;right:8px;top:6px;background:none;border:0;color:#8fb6e8;font-size:22px}
+#sheet .r1{display:flex;align-items:center;gap:8px}
+#sheet .pi{display:flex}
+#sheet .nm{flex:1;font-size:19px;font-weight:700;min-width:0;overflow-wrap:anywhere}
+#sheet .go{background:#ffd400;color:#10243f;border:0;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;line-height:1.25;text-align:left}
+#sheet .r2{font-size:12px;color:#5a6b80;margin:6px 0 4px}
+#sheet .r2 b{color:#10243f}
+#sheet .r3{font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
+#sheet .r3 span{display:inline-block;width:2.6em;font-size:12px;color:#5a6b80}
+#sheet .x{position:absolute;right:6px;top:-30px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#10243f;font-size:18px;line-height:1}
 .srch{margin:10px 16px;width:calc(100% - 32px);padding:10px;border-radius:8px;border:0;background:#1d3558;color:#fff;font-size:16px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
@@ -152,39 +162,60 @@ function listRows(q){return Object.keys(ST).filter(c=>!q||ST[c].name.includes(q)
 function listHtml(){
   return`<h2 style="background:#0b2a55">地点から探す</h2><input class="srch" id="q" placeholder="地点名で絞り込み（例：呉、那覇）" oninput="document.getElementById('lr').innerHTML=listRows(this.value)"><div id="lr">${listRows('')}</div>
 <div class="mini">気象庁が潮位表を出している全国${Object.keys(ST).length}か所です。北から南の順です。</div>`}
-let mapObj=null,mapMk={},mapView0=null;
-function mapHtml(){const[y,m,d]=[sel.y,sel.m,sel.d];
-  return`<div class="top"><div class="t">日本地図から探す</div></div>
-<div class="dbar"><button class="ib" onclick="mapShift(-1)">◀</button><div class="d" style="font-size:17px;min-width:150px"><span id="mdate"></span><input type="date" id="mpick" onchange="mapPick(this.value)"></div><button class="ib" onclick="mapShift(1)">▶</button></div>
-<div id="mapwrap"><div id="map"></div><div id="sheet"></div></div>`}
-function mapDateLabel(){document.getElementById('mdate').textContent=`${sel.y}年${sel.m+1}月${sel.d}日（${WD[new Date(sel.y,sel.m,sel.d).getDay()]}）`;document.getElementById('mpick').value=`${sel.y}-${pad(sel.m+1)}-${pad(sel.d)}`}
+let mapObj=null,mapMk={},mapView0=null,mapSel=null,mapBase=null,mapLayers={},mapMode='map',mapDot=null,mapFavMk=[];
+const PIN=(c,w)=>`<svg width="${w}" height="${Math.round(w*1.33)}" viewBox="0 0 30 40"><path d="M15 39C15 39 2 23 2 14a13 13 0 0 1 26 0c0 9-13 25-13 25z" fill="${c}" stroke="#fff" stroke-width="1.6"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>`;
+function pinIcon(c,w){return L.divIcon({className:'pin',html:PIN(c,w),iconSize:[w,Math.round(w*1.33)],iconAnchor:[w/2,Math.round(w*1.33)]})}
+function mapHtml(){
+  return`<div id="mapwrap"><div id="map"></div>
+<div id="mtog"><button id="bm" class="on" onclick="mapSetMode('map')">地図</button><button id="bp" onclick="mapSetMode('photo')">航空写真</button></div>
+<div id="mdbar"><button onclick="mapShift(-1)">◀</button><span id="mdate"></span><input type="date" id="mpick" onchange="mapPick(this.value)"><button onclick="mapShift(1)">▶</button></div>
+<div id="mctl"><button onclick="mapObj&&mapObj.zoomIn()">＋</button><button onclick="mapObj&&mapObj.zoomOut()">－</button><button onclick="mapLocate()">➤</button></div>
+<div id="mhint">地図を長押しすると、自分のポイントを追加できます</div>
+<div id="sheet"></div></div>`}
+function mapDateLabel(){document.getElementById('mdate').textContent=`${sel.m+1}月${sel.d}日（${WD[new Date(sel.y,sel.m,sel.d).getDay()]}）`;document.getElementById('mpick').value=`${sel.y}-${pad(sel.m+1)}-${pad(sel.d)}`}
 function mapShift(n){const d=new Date(sel.y,sel.m,sel.d+n);[sel.y,sel.m,sel.d]=[d.getFullYear(),d.getMonth(),d.getDate()];mapDateLabel();mapSheet()}
 function mapPick(v){if(!v)return;const p=v.split('-').map(Number);sel.y=p[0];sel.m=p[1]-1;sel.d=p[2];mapDateLabel();mapSheet()}
+function isPredC(c){return !ST[c].arr||sel.y>DATA_END_YEAR||sel.y<2025}
+function mapSetMode(m){mapMode=m;if(!mapObj)return;mapBase.remove();mapBase=mapLayers[m].addTo(mapObj);document.getElementById('bm').className=m==='map'?'on':'';document.getElementById('bp').className=m==='photo'?'on':''}
+function mapLocate(){const h=document.getElementById('mhint');if(!navigator.geolocation){h.textContent='この端末では現在地が使えません';return}
+  h.textContent='現在地を調べています…';
+  navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];mapObj.setView(ll,10);
+    if(mapDot)mapDot.remove();mapDot=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(mapObj);h.textContent='地図を長押しすると、自分のポイントを追加できます'},
+    ()=>{h.textContent='現在地を取得できませんでした（位置情報の許可を確認）'},{timeout:10000})}
 function mapSheet(){const el=document.getElementById('sheet');if(!el)return;
   if(!mapSel){el.className='';el.innerHTML='';return}
-  const c=mapSel,{y,m,d}=sel,ex=extremes(c,y,m,d),tn=tideName(moonAge(y,m,d));
-  const li=a=>a.length?a.map(e=>`<p>${hm(e.t)}　<b>${Math.round(e.v)}</b> cm</p>`).join(''):'<p>―</p>';
+  const c=mapSel.c,{y,m,d}=sel,ex=extremes(c,y,m,d),tn=tideName(moonAge(y,m,d));
+  const hi=ex.filter(e=>e.hi).map(e=>hm(e.t)+' '+Math.round(e.v)).join('　')||'―',lo=ex.filter(e=>!e.hi).map(e=>hm(e.t)+' '+Math.round(e.v)).join('　')||'―';
+  const base=mapSel.fav!=null?`　基準：${ST[c].name}`:'';
   el.className='on';
-  el.innerHTML=`<button class="x" onclick="mapClose()">×</button><div class="nm">${ST[c].name}</div><div class="sub">${m+1}月${d}日　${tn}　${isPredC(c)?'予測':'気象庁 公表値'}</div>
-<div class="tl2"><div><h4>満潮</h4>${li(ex.filter(e=>e.hi))}</div><div><h4>干潮</h4>${li(ex.filter(e=>!e.hi))}</div></div>
-<div class="acts"><button onclick="openSt('${c}')">潮グラフ・月カレンダー ›</button><button class="s" onclick="mapFav('${c}')">♥ 追加</button></div>`}
-let mapSel=null;
-function isPredC(c){return !ST[c].arr||sel.y>DATA_END_YEAR||sel.y<2025}
-function mapClose(){if(mapSel&&mapMk[mapSel])mapMk[mapSel].setStyle({fillColor:'#2a8bff',radius:6});mapSel=null;mapSheet()}
-function mapFav(c){const f=favs();if(f.some(x=>x.n===ST[c].name)){alert(ST[c].name+'は追加済みです');return}f.push({n:ST[c].name,c:c});saveFavs(f);alert(ST[c].name+'をマイポイントに追加しました')}
-function mapPick1(c){if(mapSel&&mapMk[mapSel])mapMk[mapSel].setStyle({fillColor:'#2a8bff',radius:6});mapSel=c;sel.code=c;mapMk[c].setStyle({fillColor:'#f5c400',radius:9});mapMk[c].bringToFront();mapSheet()}
+  el.innerHTML=`<button class="x" onclick="mapClose()">×</button><div class="r1"><span class="pi">${PIN('#d8112a',20)}</span><span class="nm">${mapSel.name}</span><button class="go" onclick="openSt('${c}')">このポイント<br>を見る ›</button></div>
+<div class="r2"><b>${tn}</b>　${isPredC(c)?'予測':'気象庁 公表値'}${base}</div><div class="r3"><span>満潮</span>${hi}</div><div class="r3"><span>干潮</span>${lo}</div>`}
+function mapClose(){mapSel=null;mapRefreshIcons();mapSheet()}
+function mapRefreshIcons(){for(const c in mapMk)mapMk[c].setIcon(pinIcon(mapSel&&mapSel.fav==null&&mapSel.c===c?'#d8112a':'#f26a0f',mapSel&&mapSel.fav==null&&mapSel.c===c?38:28));
+  mapFavMk.forEach((mk,i)=>mk.setIcon(pinIcon(mapSel&&mapSel.fav===i?'#d8112a':'#7b3fe4',mapSel&&mapSel.fav===i?38:28)))}
+function mapPick1(c,name,fav){mapSel={c:c,name:name||ST[c].name,fav:fav==null?null:fav};sel.code=c;mapRefreshIcons();
+  const ll=fav!=null?[favs()[fav].lat,favs()[fav].lon]:[ST[c].lat,ST[c].lon];if(mapObj&&!mapObj.getBounds().pad(-0.15).contains(ll))mapObj.panTo(ll);mapSheet()}
+function mapNearest(lat,lon){let best=null,bd=1e9;for(const c in ST){const dl=ST[c].lat-lat,dn=(ST[c].lon-lon)*0.83,dd=dl*dl+dn*dn;if(dd<bd){bd=dd;best=c}}return best}
+function mapAddFavAt(ll){const n=prompt('このポイントの名前（例：釣り場の名前）');if(!n)return;const c=mapNearest(ll.lat,ll.lng);const f=favs();f.push({n:n,c:c,lat:+ll.lat.toFixed(5),lon:+ll.lng.toFixed(5)});saveFavs(f);mapDrawFavs();mapPick1(c,n,f.length-1)}
+function mapDrawFavs(){mapFavMk.forEach(m=>m.remove());mapFavMk=[];
+  favs().forEach((f,i)=>{if(f.lat==null)return;const mk=L.marker([f.lat,f.lon],{icon:pinIcon('#7b3fe4',28),keyboard:false}).addTo(mapObj);mk.on('click',()=>mapPick1(f.c,f.n,i));mapFavMk[i]=mk})}
 function initMap(){
   mapDateLabel();
   if(typeof L==='undefined'){document.getElementById('map').innerHTML='<div class="mini">地図を読み込めませんでした。通信を確認して、開き直してください。（「地点」タブからは見られます）</div>';return}
-  mapObj=L.map('map',{zoomControl:true,minZoom:4,maxZoom:12,preferCanvas:true});
-  L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,attribution:'地図：国土地理院'}).addTo(mapObj);
+  mapObj=L.map('map',{zoomControl:false,attributionControl:true,minZoom:4,maxZoom:15});
+  mapObj.attributionControl.setPrefix(false);
+  mapLayers={map:L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,attribution:'地図：国土地理院'}),
+    photo:L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',{maxZoom:18,attribution:'写真：国土地理院'})};
+  mapBase=mapLayers[mapMode].addTo(mapObj);document.getElementById('bm').className=mapMode==='map'?'on':'';document.getElementById('bp').className=mapMode==='photo'?'on':'';
   mapMk={};const pts=[];
   for(const c in ST){const s=ST[c];pts.push([s.lat,s.lon]);
-    const mk=L.circleMarker([s.lat,s.lon],{radius:6,color:'#fff',weight:1.5,fillColor:'#2a8bff',fillOpacity:1}).addTo(mapObj);
-    mk.bindTooltip(s.name,{direction:'top',offset:[0,-6]});mk.on('click',()=>mapPick1(c));mapMk[c]=mk}
-  if(mapView0)mapObj.setView(mapView0.c,mapView0.z);else mapObj.fitBounds(pts,{padding:[10,10]});
+    const mk=L.marker([s.lat,s.lon],{icon:pinIcon('#f26a0f',28),keyboard:false,riseOnHover:true}).addTo(mapObj);
+    mk.on('click',()=>mapPick1(c));mapMk[c]=mk}
+  mapDrawFavs();
+  if(mapView0)mapObj.setView(mapView0.c,mapView0.z);else mapObj.fitBounds(pts,{padding:[20,20]});
   mapObj.on('moveend',()=>{mapView0={c:mapObj.getCenter(),z:mapObj.getZoom()}});
-  if(mapSel&&mapMk[mapSel])mapPick1(mapSel);else mapSheet();
+  mapObj.on('contextmenu',e=>mapAddFavAt(e.latlng));
+  if(mapSel){mapRefreshIcons();mapSheet()}else mapSheet();
   setTimeout(()=>mapObj&&mapObj.invalidateSize(),50)}
 function setHtml(){return`<h2 style="background:#0b2a55">設定・このアプリについて</h2>
 <div class="mini">・潮位データ：気象庁「潮位表」の全国239地点。広島・呉・竹原・波止浜・松山・徳山の6地点は、2025〜2027年は公表値そのまま。<br>・それ以外の地点と、2028年以降・2025年より前は、公表値から作った調和解析による予測です（2027年での試験で、誤差は中央値2.8cm、最大7.5cm）。画面に「予測」と出ます。<br>・大潮・中潮などの名前は月齢からの目安です。<br>・実際の釣行・航行の判断は、気象庁の最新の潮位表や現地の状況で確認してください。<br>・釣りやすさの指数（BI）は、このアプリにはありません。</div>`}
