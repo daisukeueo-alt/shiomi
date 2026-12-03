@@ -186,15 +186,24 @@ function mapSheet(){const el=document.getElementById('sheet');if(!el)return;
   if(!mapSel){el.className='';el.innerHTML='';return}
   const c=mapSel.c,{y,m,d}=sel,ex=extremes(c,y,m,d),tn=tideName(moonAge(y,m,d));
   const hi=ex.filter(e=>e.hi).map(e=>hm(e.t)+' '+Math.round(e.v)).join('　')||'―',lo=ex.filter(e=>!e.hi).map(e=>hm(e.t)+' '+Math.round(e.v)).join('　')||'―';
-  const base=mapSel.fav!=null?`　基準：${ST[c].name}`:'';
+  const base=(mapSel.fav!=null||mapSel.pre!=null)?`　基準：${ST[c].name}（この場所の近くの観測地点）`:'';
   el.className='on';
   el.innerHTML=`<button class="x" onclick="mapClose()">×</button><div class="r1"><span class="pi">${PIN('#d8112a',20)}</span><span class="nm">${mapSel.name}</span><button class="go" onclick="openSt('${c}')">このポイント<br>を見る ›</button></div>
 <div class="r2"><b>${tn}</b>　${isPredC(c)?'予測':'気象庁 公表値'}${base}</div><div class="r3"><span>満潮</span>${hi}</div><div class="r3"><span>干潮</span>${lo}</div>`}
 function mapClose(){mapSel=null;mapRefreshIcons();mapSheet()}
-function mapRefreshIcons(){for(const c in mapMk)mapMk[c].setIcon(pinIcon(mapSel&&mapSel.fav==null&&mapSel.c===c?'#d8112a':'#f26a0f',mapSel&&mapSel.fav==null&&mapSel.c===c?38:28));
+const PRE=[
+{n:'蒲刈大橋（下蒲刈）',lat:34.1850,lon:132.6841},{n:'安芸灘大橋（川尻）',lat:34.2064,lon:132.6794},{n:'上蒲刈島',lat:34.1811,lon:132.7263},
+{n:'豊島大橋',lat:34.1763,lon:132.7690},{n:'大長（大崎下島）',lat:34.1843,lon:132.8581},{n:'御手洗（大崎下島）',lat:34.1799,lon:132.8658},
+{n:'斎島',lat:34.1182,lon:132.7938},{n:'大崎上島 木江',lat:34.2431,lon:132.9252},{n:'音戸の瀬戸',lat:34.1974,lon:132.5385},
+{n:'鹿老渡（倉橋島）',lat:34.0717,lon:132.5507},{n:'江田島 小用',lat:34.2489,lon:132.4927},{n:'能美島 中町',lat:34.2245,lon:132.4448}];
+let mapPreMk=[];
+function mapDrawPre(){mapPreMk.forEach(m=>m.remove());mapPreMk=[];
+  PRE.forEach((p,i)=>{p.c=mapNearest(p.lat,p.lon);const mk=L.marker([p.lat,p.lon],{icon:pinIcon('#12a39a',28),keyboard:false}).addTo(mapObj);mk.on('click',()=>mapPick1(p.c,p.n,null,i));mapPreMk[i]=mk})}
+function mapRefreshIcons(){mapPreMk.forEach((mk,i)=>mk.setIcon(pinIcon(mapSel&&mapSel.pre===i?'#d8112a':'#12a39a',mapSel&&mapSel.pre===i?38:28)));
+  for(const c in mapMk)mapMk[c].setIcon(pinIcon(mapSel&&mapSel.fav==null&&mapSel.pre==null&&mapSel.c===c?'#d8112a':'#f26a0f',mapSel&&mapSel.fav==null&&mapSel.pre==null&&mapSel.c===c?38:28));
   mapFavMk.forEach((mk,i)=>mk.setIcon(pinIcon(mapSel&&mapSel.fav===i?'#d8112a':'#7b3fe4',mapSel&&mapSel.fav===i?38:28)))}
-function mapPick1(c,name,fav){mapSel={c:c,name:name||ST[c].name,fav:fav==null?null:fav};sel.code=c;mapRefreshIcons();
-  const ll=fav!=null?[favs()[fav].lat,favs()[fav].lon]:[ST[c].lat,ST[c].lon];if(mapObj&&!mapObj.getBounds().pad(-0.15).contains(ll))mapObj.panTo(ll);mapSheet()}
+function mapPick1(c,name,fav,pre){mapSel={c:c,name:name||ST[c].name,fav:fav==null?null:fav,pre:pre==null?null:pre};sel.code=c;mapRefreshIcons();
+  const ll=pre!=null?[PRE[pre].lat,PRE[pre].lon]:fav!=null?[favs()[fav].lat,favs()[fav].lon]:[ST[c].lat,ST[c].lon];if(mapObj&&!mapObj.getBounds().pad(-0.15).contains(ll))mapObj.panTo(ll);mapSheet()}
 function mapNearest(lat,lon){let best=null,bd=1e9;for(const c in ST){const dl=ST[c].lat-lat,dn=(ST[c].lon-lon)*0.83,dd=dl*dl+dn*dn;if(dd<bd){bd=dd;best=c}}return best}
 function mapAddFavAt(ll){const n=prompt('このポイントの名前（例：釣り場の名前）');if(!n)return;const c=mapNearest(ll.lat,ll.lng);const f=favs();f.push({n:n,c:c,lat:+ll.lat.toFixed(5),lon:+ll.lng.toFixed(5)});saveFavs(f);mapDrawFavs();mapPick1(c,n,f.length-1)}
 function mapDrawFavs(){mapFavMk.forEach(m=>m.remove());mapFavMk=[];
@@ -211,7 +220,7 @@ function initMap(){
   for(const c in ST){const s=ST[c];pts.push([s.lat,s.lon]);
     const mk=L.marker([s.lat,s.lon],{icon:pinIcon('#f26a0f',28),keyboard:false,riseOnHover:true}).addTo(mapObj);
     mk.on('click',()=>mapPick1(c));mapMk[c]=mk}
-  mapDrawFavs();
+  mapDrawFavs();mapDrawPre();
   if(mapView0)mapObj.setView(mapView0.c,mapView0.z);else mapObj.fitBounds(pts,{padding:[20,20]});
   mapObj.on('moveend',()=>{mapView0={c:mapObj.getCenter(),z:mapObj.getZoom()}});
   mapObj.on('contextmenu',e=>mapAddFavAt(e.latlng));
